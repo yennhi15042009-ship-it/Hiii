@@ -1,0 +1,1667 @@
+```html
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quizizz Ôn Tập Hóa Học 12 - KTTX Lần 2</title>
+    <!-- Tải Tailwind CSS và Font Inter -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome cho các biểu tượng sinh động -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #2e1065 0%, #4c1d95 50%, #1e1b4b 100%);
+            min-height: 100vh;
+            color: #1e293b;
+            user-select: none;
+        }
+        sub, sup {
+            font-size: 75%;
+            line-height: 0;
+            position: relative;
+            vertical-align: baseline;
+        }
+        sup { top: -0.5em; }
+        sub { bottom: -0.25em; }
+
+        /* Hiệu ứng nút bấm kiểu Quizizz */
+        .quiz-card {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+        }
+        .quiz-card:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.2);
+        }
+        .quiz-card:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+        }
+
+        /* Hiệu ứng rung khi chọn sai */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Hiệu ứng nảy khi chọn đúng */
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.3s ease-out;
+        }
+
+        /* Thanh thời gian chuyển câu tự động */
+        @keyframes shrinkBar {
+            from { width: 100%; }
+            to { width: 0%; }
+        }
+        .auto-next-bar {
+            animation: shrinkBar var(--duration) linear forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-3 sm:p-6">
+
+    <!-- Container chính -->
+    <div id="app-container" class="w-full max-w-4xl">
+
+        <!-- MÀN HÌNH BẮT ĐẦU (START SCREEN) -->
+        <div id="start-screen" class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-6 sm:p-10 text-center border border-purple-200">
+            <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-purple-600 text-white text-4xl shadow-lg mb-5">
+                <i class="fas fa-flask"></i>
+            </div>
+            <div class="text-xs font-bold uppercase tracking-widest text-purple-600 mb-1">Hệ Thống Luyện Thi Trực Tuyến</div>
+            <h1 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mb-3">ĐỀ CƯƠNG ÔN TẬP KTTX LẦN 2 (K12)</h1>
+            <p class="text-slate-600 max-w-xl mx-auto text-sm sm:text-base mb-6">
+                Bao gồm toàn bộ <span class="font-bold text-purple-700" id="total-q-badge">68 câu hỏi</span> nguyên bản từ đề cương (Trắc nghiệm 1 lựa chọn &amp; Trắc nghiệm Đúng/Sai).
+            </p>
+
+            <!-- Tùy chọn cấu hình trước khi chơi -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-6 max-w-lg mx-auto mb-8 border border-slate-200 text-left space-y-4">
+                <h3 class="font-bold text-slate-800 text-sm uppercase tracking-wider flex items-center gap-2">
+                    <i class="fas fa-sliders-h text-purple-600"></i> Tùy chọn chế độ luyện tập
+                </h3>
+
+                <!-- Lọc phần ôn tập -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Chọn phạm vi câu hỏi:</label>
+                    <select id="section-filter" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        <option value="ALL">Tất cả đề cương (68 câu)</option>
+                        <option value="P1">Phần I: Amine (18 câu)</option>
+                        <option value="P2">Phần II: Bài 9 - Amino Acid và Peptide (19 câu)</option>
+                        <option value="P3">Phần III: Bài 10 - Protein và Enzyme (6 câu)</option>
+                        <option value="P4">Phần IV: Bài 11 - Ôn Tập Chương 3 (25 câu)</option>
+                    </select>
+                </div>
+
+                <!-- Công tắc xáo trộn -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <label class="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-purple-400 transition">
+                        <span class="text-sm font-semibold text-slate-700"><i class="fas fa-random text-purple-500 mr-1.5"></i>Xáo thứ tự câu hỏi</span>
+                        <input type="checkbox" id="shuffle-questions" class="w-5 h-5 accent-purple-600 rounded cursor-pointer">
+                    </label>
+                    <label class="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-purple-400 transition">
+                        <span class="text-sm font-semibold text-slate-700"><i class="fas fa-shuffle text-pink-500 mr-1.5"></i>Xáo thứ tự đáp án</span>
+                        <input type="checkbox" id="shuffle-options" class="w-5 h-5 accent-purple-600 rounded cursor-pointer">
+                    </label>
+                </div>
+
+                <!-- Ghi chú luật chơi -->
+                <div class="text-xs text-slate-600 bg-purple-50/80 p-3 rounded-xl border border-purple-100 space-y-1">
+                    <p><i class="fas fa-bolt text-amber-500 mr-1"></i> <strong>Trắc nghiệm thường:</strong> Chọn 1 đáp án, tự động chuyển câu tiếp theo.</p>
+                    <p><i class="fas fa-check-square text-teal-600 mr-1"></i> <strong>Câu Đúng/Sai:</strong> Chỉ cần <span class="underline font-semibold text-slate-800">tick vào các phát biểu ĐÚNG</span> (phát biểu sai không cần tick) rồi bấm Xác nhận.</p>
+                </div>
+            </div>
+
+            <button onclick="startQuiz()" class="w-full sm:w-auto px-10 py-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-extrabold text-lg rounded-2xl shadow-xl shadow-purple-900/30 transform transition hover:scale-105 active:scale-95 flex items-center justify-center gap-3 mx-auto">
+                <i class="fas fa-play"></i> BẮT ĐẦU LÀM BÀI
+            </button>
+        </div>
+
+        <!-- MÀN HÌNH LÀM BÀI (QUIZ SCREEN) -->
+        <div id="quiz-screen" class="hidden space-y-4">
+            <!-- Thanh Header trạng thái -->
+            <div class="bg-slate-900/80 backdrop-blur-md text-white rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 border border-white/10 shadow-lg">
+                <div class="flex items-center gap-3">
+                    <button onclick="confirmExit()" title="Thoát về màn hình chính" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200 transition">
+                        <i class="fas fa-home"></i>
+                    </button>
+                    <div>
+                        <div class="text-xs text-purple-300 font-semibold" id="current-section-label">Phần I: Amine</div>
+                        <div class="text-sm sm:text-base font-extrabold">
+                            Câu <span id="q-current" class="text-amber-400">1</span> / <span id="q-total">68</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Streak & Điểm -->
+                <div class="flex items-center gap-2 sm:gap-4">
+                    <div id="streak-badge" class="hidden sm:flex items-center gap-1.5 bg-amber-500/20 border border-amber-400/40 text-amber-300 px-3 py-1.5 rounded-xl text-xs font-bold">
+                        <i class="fas fa-fire text-amber-400"></i> Chuỗi đúng: <span id="streak-count">0</span>
+                    </div>
+                    <div class="bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold">
+                        <i class="fas fa-check-circle mr-1"></i> Đúng: <span id="score-count">0</span>
+                    </div>
+                    <div class="bg-rose-500/20 border border-rose-400/40 text-rose-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold">
+                        <i class="fas fa-times-circle mr-1"></i> Sai: <span id="wrong-count">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thanh tiến độ tổng thể -->
+            <div class="w-full bg-white/15 h-2 rounded-full overflow-hidden">
+                <div id="overall-progress" class="bg-gradient-to-r from-amber-400 to-emerald-400 h-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <!-- Khung nội dung câu hỏi -->
+            <div class="bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
+                <!-- Banner tự động chuyển câu (hiện sau khi trả lời) -->
+                <div id="auto-next-banner" class="hidden bg-slate-800 text-white px-5 py-2.5 text-xs sm:text-sm flex items-center justify-between relative overflow-hidden">
+                    <div id="feedback-message" class="font-bold flex items-center gap-2 z-10"></div>
+                    <button onclick="skipWaitAndNext()" class="z-10 bg-white/20 hover:bg-white/30 px-3 py-1 rounded-lg font-semibold text-xs transition flex items-center gap-1">
+                        Tiếp theo ngay <i class="fas fa-forward"></i>
+                    </button>
+                    <div id="auto-next-progress" class="absolute bottom-0 left-0 h-1 bg-amber-400"></div>
+                </div>
+
+                <div class="p-5 sm:p-8">
+                    <!-- Nhãn loại câu hỏi -->
+                    <div class="flex items-center justify-between mb-3">
+                        <span id="question-type-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-800">
+                            <i class="fas fa-dot-circle"></i> Trắc nghiệm 1 lựa chọn
+                        </span>
+                        <span id="original-number-badge" class="text-xs font-semibold text-slate-400"></span>
+                    </div>
+
+                    <!-- Đề bài nguyên bản -->
+                    <div id="question-text" class="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed mb-6"></div>
+
+                    <!-- Khu vực các phương án lựa chọn -->
+                    <div id="options-container" class="space-y-3"></div>
+
+                    <!-- Nút xác nhận dành riêng cho dạng câu hỏi Đúng/Sai -->
+                    <div id="tf-submit-area" class="hidden mt-6 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <p class="text-xs text-slate-500 italic">
+                            <i class="fas fa-info-circle text-purple-600 mr-1"></i> Chỉ tick chọn các ý <strong>ĐÚNG</strong> (ý sai để trống), sau đó nhấn Xác nhận.
+                        </p>
+                        <button id="tf-submit-btn" onclick="submitTrueFalse()" class="w-full sm:w-auto px-7 py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                            <i class="fas fa-check"></i> Xác nhận đáp án
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH KẾT QUẢ (RESULT SCREEN) -->
+        <div id="result-screen" class="hidden bg-white rounded-3xl shadow-2xl p-6 sm:p-10 text-center border border-purple-200 space-y-6">
+            <div id="result-icon" class="inline-flex items-center justify-center w-24 h-24 rounded-full bg-amber-100 text-amber-500 text-5xl shadow-inner mx-auto">
+                <i class="fas fa-trophy"></i>
+            </div>
+
+            <div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">HOÀN THÀNH BÀI ÔN TẬP!</h2>
+                <p id="result-subtitle" class="text-slate-500 text-sm sm:text-base mt-1">Bạn đã hoàn tất toàn bộ câu hỏi trong phần đã chọn.</p>
+            </div>
+
+            <!-- Thống kê điểm số -->
+            <div class="grid grid-cols-3 gap-3 sm:gap-5 max-w-lg mx-auto">
+                <div class="bg-purple-50 border border-purple-200 rounded-2xl p-4">
+                    <div class="text-2xl sm:text-3xl font-extrabold text-purple-700" id="final-accuracy">0%</div>
+                    <div class="text-xs font-semibold text-slate-600 mt-1">Độ chính xác</div>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
+                    <div class="text-2xl sm:text-3xl font-extrabold text-emerald-600" id="final-correct">0</div>
+                    <div class="text-xs font-semibold text-slate-600 mt-1">Số câu đúng</div>
+                </div>
+                <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4">
+                    <div class="text-2xl sm:text-3xl font-extrabold text-rose-600" id="final-wrong">0</div>
+                    <div class="text-xs font-semibold text-slate-600 mt-1">Số câu sai</div>
+                </div>
+            </div>
+
+            <!-- Các nút hành động -->
+            <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <button id="retry-wrong-btn" onclick="retryWrongQuestions()" class="hidden px-6 py-3.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl shadow-lg transition flex items-center gap-2">
+                    <i class="fas fa-redo"></i> Làm lại các câu sai (<span id="retry-wrong-count">0</span>)
+                </button>
+                <button onclick="startQuiz()" class="px-6 py-3.5 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl shadow-lg transition flex items-center gap-2">
+                    <i class="fas fa-sync-alt"></i> Làm lại từ đầu
+                </button>
+                <button onclick="backToHome()" class="px-6 py-3.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-xl transition flex items-center gap-2">
+                    <i class="fas fa-home"></i> Về trang chủ
+                </button>
+            </div>
+
+            <!-- Danh sách xem lại các câu làm sai -->
+            <div id="review-wrong-container" class="hidden text-left pt-6 border-t border-slate-200 space-y-4">
+                <h3 class="font-extrabold text-lg text-rose-700 flex items-center gap-2">
+                    <i class="fas fa-exclamation-triangle"></i> Chi tiết các câu bạn đã làm sai:
+                </h3>
+                <div id="review-wrong-list" class="space-y-4 max-h-96 overflow-y-auto pr-1"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modal xác nhận thoát (thay thế confirm() theo chuẩn giao diện) -->
+    <div id="exit-modal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xl mx-auto">
+                <i class="fas fa-sign-out-alt"></i>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900">Dừng bài làm hiện tại?</h3>
+            <p class="text-sm text-slate-600">Tiến trình làm bài hiện tại của bạn sẽ không được lưu lại.</p>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeExitModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl transition">Tiếp tục làm</button>
+                <button onclick="backToHome()" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl transition">Thoát</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * DỮ LIỆU NGUYÊN BẢN 100% TỪ ĐỀ CƯƠNG ÔN TẬP KTTX LẦN 2 (K12)
+         * type: 'mcq' (Trắc nghiệm 1 lựa chọn) | 'tf' (Trắc nghiệm Đúng/Sai - chỉ tick ý đúng)
+         */
+        const RAW_QUESTIONS = [
+            // ================= PHẦN I: AMINE =================
+            {
+                id: 1,
+                section: "P1",
+                sectionName: "Phần I: Amine",
+                origLabel: "Phần I - Câu 1",
+                type: "mcq",
+                question: `<strong class="underline">Câu 1.</strong> Aniline là dẫn xuất của <span class="text-xs text-slate-500 italic">(Ảnh gốc bị lỗi hiển thị mất B và D)</span>`,
+                options: [
+                    { text: `A. methane.`, isCorrect: false },
+                    { text: `B. benzene. (Đáp án đúng bị ẩn trên ảnh)`, isCorrect: true },
+                    { text: `C. ethanol.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 2,
+                section: "P1",
+                sectionName: "Phần I: Amine",
+                origLabel: "Phần I - Câu 2",
+                type: "mcq",
+                question: `<strong class="underline">Câu 2.</strong> Amine nào sau đây là amine bậc hai?`,
+                options: [
+                    { text: `A. CH<sub>3</sub>CH<sub>2</sub>CH<sub>2</sub>NH<sub>2</sub>.`, isCorrect: false },
+                    { text: `B. CH<sub>3</sub>CH(NH<sub>2</sub>)CH<sub>3</sub>.`, isCorrect: false },
+                    { text: `C. CH<sub>3</sub>NHCH<sub>2</sub>CH<sub>3</sub>.`, isCorrect: true },
+                    { text: `D. (CH<sub>3</sub>)<sub>3</sub>N.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 3,
+                section: "P1",
+                sectionName: "Phần I: Amine",
+                origLabel: "Phần I - Câu 3",
+                type: "mcq",
+                question: `<strong class="underline">Câu 3.</strong> Amine nào sau đây là amine bậc hai?`,
+                options: [
+                    { text: `A. (CH<sub>3</sub>)<sub>3</sub>N.`, isCorrect: false },
+                    { text: `B. CH<sub>3</sub>NH<sub>2</sub>.`, isCorrect: false },
+                    { text: `C. CH<sub>3</sub>NHCH<sub>3</sub>.`, isCorrect: true },
+                    { text: `D. C<sub>6</sub>H<sub>5</sub>NH<sub>2</sub>.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 4,
+                section: "P1",
+                sectionName: "Phần I: Amine",
+                origLabel: "Phần I - Câu 4",
+                type: "mcq",
+                question: `<strong class="underline">Câu 4.</strong> Amine nào sau đây ở trạng thái lỏng ở nhiệt độ phòng?`,
+                options: [
+                    { text: `A. Methylamine.`, isCorrect: false },
+                    { text: `B. Ethylamine.`, isCorrect: false },
+                    { text: `C. Dimethylamine.`, isCorrect: false },
+                    { text: `D. Aniline.`, isCorrect: true }
+                ]
+            },
+            {
+                id: 5,
+                section: "P1",
+                sectionName: "Phần I: Amine",
+                origLabel: "Phần I - Câu 5",
+                type: "mcq",
+                question: `<strong class="underline">Câu 5.</strong> Tên thay thế của amine CH<sub>3</sub>-NH-CH<sub>2</sub>-CH<sub>2</sub>-CH<sub>3</sub> là`,
+                options: [
+                    { text: `A. methylpropylamine.`, isCorrect: false },
+                    { text: `B. N-methylpropan-1-amine.`, isCorrect: true },
+                    { text: `C. N-methylpropan-3-amine.`, isCorrect: false },
+                    { text: `D. N-propylmethanamine.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 6,
+                section: "P1",
+                sectionName: "Phần I: Amine",
+                origLabel: "Phần I - Câu 6",
+                type: "mcq",
+                question: `<strong class="underline">Câu 6.</strong> Trong phân tử amine, nguyên tử nitrogen có số cặp electron chưa liên kết là`,
+                options: [
+                    { text: `A. một cặp.`, isCorrect: true },
+                    { text: `B. hai cặp.`, isCorrect: false },
+                    { text: `C. ba cặp.`, isCorrect: false },
+                    { text: `D. không cặp.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 7,
+                section: "P1",
+                sectionName: "Phần I: Amine",
+                origLabel: "Phần I - Câu 7",
+                type: "mcq",
+                question: `<strong class="underline">Câu 7.</strong> Dung dịch amine nào dưới đây không làm quỳ tím đổi sang màu xanh?`,
+                options: [
+                    { text: `A. Aniline.`, isCorrect: true },
+                    { text: `B. Ethylamine.`, isCorrect: false },
+                    { text: `C. Methylamine.`, isCorrect: false },
+                    { text: `D. Dimethylamine.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 8,
+                section: "P1",
+                sectionName: "Phần I: Amine",
+                origLabel: "Phần I - Câu 8",
+                type: "mcq",
+                question: `<strong class="underline">Câu 8.</strong> Thêm ethylamine đến dư vào dung dịch CuSO<sub>4</sub> thì thu được`,
+                options: [
+                    { text: `A. kết tủa màu xanh nhạt.`, isCorrect: false },
+                    { text: `B. dung dịch màu xanh lam.`, isCorrect: true },
+                    { text: `C. kết tủa màu xanh lam.`, isCorrect: false },
+                    { text: `D. dung dịch màu xanh nhạt.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 9,
+                section: "P1",
+                sectionName: "Phần I: Amine",
+                origLabel: "Phần I - Câu 9",
+                type: "mcq",
+                question: `<strong class="underline">Câu 9.</strong> Thêm methylamine đến dư vào dung dịch FeCl<sub>3</sub> <span class="text-xs text-slate-500 italic">(ảnh gốc ghi nhầm Fe(OH)<sub>3</sub>)</span> thì thu được`,
+                options: [
+                    { text: `A. kết tủa màu nâu đỏ.`, isCorrect: true },
+                    { text: `B. dung dịch màu vàng nâu.`, isCorrect: false },
+                    { text: `C. kết tủa màu vàng nâu.`, isCorrect: false },
+                    { text: `D. dung dịch màu nâu đỏ.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 10,
+                section: "P1",
+                sectionName: "Phần I: Amine",
+                origLabel: "Phần I - Câu 10",
+                type: "mcq",
+                question: `<strong class="underline">Câu 10.</strong> Aniline tác dụng với nitrous acid ở nhiệt độ thấp (0-5 °C) tạo thành`,
+                options: [
+                    { text: `A. alcohol và khí nitrogen.`, isCorrect: false },
+                    { text: `B. phenol và khí nitrogen.`, isCorrect: false },
+                    { text: `C. muối phenyldiazonium.`, isCorrect: true },
+                    { text: `D. muối và nước.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 11,
+                section: "P1",
+                sectionName: "Phần I: Amine",
+                origLabel: "Phần I - Câu 11",
+                type: "mcq",
+                question: `<strong class="underline">Câu 11.</strong> Amine không được ứng dụng trong lĩnh vực nào dưới đây?`,
+                options: [
+                    { text: `A. Dược phẩm.`, isCorrect: false },
+                    { text: `B. Phẩm nhuộm.`, isCorrect: false },
+                    { text: `C. Công nghiệp polymer.`, isCorrect: false },
+                    { text: `D. Công nghiệp silicate.`, isCorrect: true }
+                ]
+            },
+            {
+                id: 12,
+                section: "P1",
+                sectionName: "Phần I: Amine",
+                origLabel: "Phần I - Câu 12 (Đúng/Sai)",
+                type: "tf",
+                question: `<strong class="underline">Câu 12.</strong> Các phát biểu về amine:`,
+                options: [
+                    { text: `a) Aniline thuộc loại arylamine.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `b) Có ba đồng phân amine cùng công thức phân tử C<sub>3</sub>H<sub>9</sub>N.`, isCorrect: false, note: `(Sai - có 4 đồng phân)` },
+                    { text: `c) Tên gốc - chức của CH<sub>3</sub>NH<sub>2</sub> là methanamine.`, isCorrect: false, note: `(Sai - tên gốc chức là methylamine)` },
+                    { text: `d) N,N-dimethylethanamine là một amine bậc ba.`, isCorrect: true, note: `(Đúng)` }
+                ]
+            },
+            {
+                id: 13,
+                section: "P1",
+                sectionName: "Phần I: Amine",
+                origLabel: "Phần I - Câu 13 (Đúng/Sai)",
+                type: "tf",
+                question: `<strong class="underline">Câu 13.</strong> Các phát biểu về tính chất vật lí của amine:`,
+                options: [
+                    { text: `a) Methylamine và ethylamine là những chất khí ở điều kiện thường.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `b) Aniline là chất lỏng ở điều kiện thường.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `c) Methylamine tan tốt trong nước, còn aniline ít tan.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `d) Trimethylamine có mùi tanh đặc trưng của cá.`, isCorrect: true, note: `(Đúng)` }
+                ]
+            },
+            {
+                id: 14,
+                section: "P1",
+                sectionName: "Phần I: Amine",
+                origLabel: "Phần I - Câu 14 (Đúng/Sai)",
+                type: "tf",
+                question: `<strong class="underline">Câu 14.</strong> Các phát biểu về tính chất hoá học của dung dịch aniline:`,
+                options: [
+                    { text: `a) Dung dịch aniline làm quỳ tím chuyển sang màu xanh.`, isCorrect: false, note: `(Sai)` },
+                    { text: `b) Dung dịch aniline tạo kết tủa trắng khi thêm vào nước bromine.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `c) Aniline phản ứng với HCl tạo phenylammonium chloride.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `d) Aniline phản ứng với HNO<sub>2</sub> tạo muối phenyldiazonium.`, isCorrect: true, note: `(Đúng)` }
+                ]
+            },
+            {
+                id: 15,
+                section: "P1",
+                sectionName: "Phần I: Amine",
+                origLabel: "Phần I - Câu 15 (Đúng/Sai)",
+                type: "tf",
+                question: `<strong class="underline">Câu 15.</strong> Các phát biểu về tính chất hoá học của dung dịch methylamine:`,
+                options: [
+                    { text: `a) Phản ứng với HCl tạo thành CH<sub>3</sub>NH<sub>3</sub>Cl.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `b) Hoà tan Cu(OH)<sub>2</sub> tạo thành [Cu(CH<sub>3</sub>NH<sub>2</sub>)<sub>4</sub>](OH)<sub>2</sub>.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `c) Phản ứng với FeCl<sub>3</sub> tạo thành kết tủa Fe(OH)<sub>3</sub>.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `d) Phản ứng với HNO<sub>2</sub> tạo thành CH<sub>3</sub>N<sub>2</sub><sup>+</sup>.`, isCorrect: false, note: `(Sai - tạo CH<sub>3</sub>OH và khí N<sub>2</sub>)` }
+                ]
+            },
+            {
+                id: 16,
+                section: "P1",
+                sectionName: "Phần I: Amine",
+                origLabel: "Phần I - Câu 16 (Đúng/Sai)",
+                type: "tf",
+                question: `<strong class="underline">Câu 16.</strong> Các phát biểu về điều chế và ứng dụng của amine:`,
+                options: [
+                    { text: `a) Một số amine có thể được điều chế bằng cách alkyl hoá ammonia.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `b) Một số amine có thể được điều chế bằng cách khử hợp chất nitro.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `c) Amine được sử dụng để tổng hợp một số loại dược phẩm.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `d) Amine được sử dụng để tổng hợp một số loại polymer.`, isCorrect: true, note: `(Đúng)` }
+                ]
+            },
+            {
+                id: 17,
+                section: "P1",
+                sectionName: "Phần I: Amine",
+                origLabel: "Phần I - Câu 17",
+                type: "mcq",
+                question: `<strong class="underline">Câu 17.</strong> Để rửa sạch chai lọ đựng aniline, nên dùng cách nào sau đây?`,
+                options: [
+                    { text: `A. Rửa bằng xà phòng.`, isCorrect: false },
+                    { text: `B. Rửa bằng nước.`, isCorrect: false },
+                    { text: `C. Rửa bằng dung dịch NaOH, sau đó rửa lại bằng nước.`, isCorrect: false },
+                    { text: `D. Rửa bằng dung dịch HCl, sau đó rửa lại bằng nước.`, isCorrect: true }
+                ]
+            },
+            {
+                id: 18,
+                section: "P1",
+                sectionName: "Phần I: Amine",
+                origLabel: "Phần I - Câu 18",
+                type: "mcq",
+                question: `<strong class="underline">Câu 18.</strong> Mùi tanh của cá là hỗn hợp các amine và một số tạp chất khác. Để khử mùi tanh của cá trước khi chế biến thực phẩm, nên áp dụng cách nào sau đây?`,
+                options: [
+                    { text: `A. Ngâm cá trong nước để amine tan vào nước.`, isCorrect: false },
+                    { text: `B. Rửa cá bằng giấm ăn.`, isCorrect: true },
+                    { text: `C. Rửa cá bằng dung dịch soda (Na<sub>2</sub>CO<sub>3</sub>).`, isCorrect: false },
+                    { text: `D. Rửa cá bằng dung dịch nước muối.`, isCorrect: false }
+                ]
+            },
+
+            // ================= PHẦN II: BÀI 9 - AMINO ACID VÀ PEPTIDE =================
+            {
+                id: 19,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 1)",
+                type: "mcq",
+                question: `<strong>1)</strong> Hợp chất nào sau đây là amino acid?`,
+                options: [
+                    { text: `A. H<sub>2</sub>NCH<sub>2</sub>COOCH<sub>3</sub>.`, isCorrect: false },
+                    { text: `B. CH<sub>3</sub>NHCH<sub>2</sub>CH<sub>3</sub>.`, isCorrect: false },
+                    { text: `C. H<sub>2</sub>NCH<sub>2</sub>COOH.`, isCorrect: true },
+                    { text: `D. HOCH<sub>2</sub>COOH.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 20,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 2)",
+                type: "mcq",
+                question: `<strong>2)</strong> Chất nào dưới đây không phải là amino acid?`,
+                options: [
+                    { text: `A. Lysine.`, isCorrect: false },
+                    { text: `B. Glycine.`, isCorrect: false },
+                    { text: `C. Aniline.`, isCorrect: true },
+                    { text: `D. Glutamic acid.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 21,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 3)",
+                type: "mcq",
+                question: `<strong>3)</strong> Leucine có công thức cấu tạo HOOCCH(NH<sub>2</sub>)CH<sub>2</sub>CH(CH<sub>3</sub>)<sub>2</sub>, là α-amino acid có khả năng điều hòa sự tổng hợp protein của cơ thể. Tên theo danh pháp thay thế của leucine là`,
+                options: [
+                    { text: `A. 2-aminoisohexanoic acid.`, isCorrect: false },
+                    { text: `B. 2-amino-4-methylpentanoic acid.`, isCorrect: true },
+                    { text: `C. 4-amino-2-methylpentanoic acid.`, isCorrect: false },
+                    { text: `D. 2-amino-isohexanoic acid.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 22,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 4)",
+                type: "mcq",
+                question: `<strong>4)</strong> Amino acid thiết yếu là các amino acid`,
+                options: [
+                    { text: `A. có thể được tổng hợp bởi cơ thể con người.`, isCorrect: false },
+                    { text: `B. phải được lấy thông qua chế độ ăn uống.`, isCorrect: true },
+                    { text: `C. không cần thiết cho sức khoẻ con người.`, isCorrect: false },
+                    { text: `D. chỉ được tìm thấy trong thực phẩm có nguồn gốc thực vật.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 23,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 5)",
+                type: "mcq",
+                question: `<strong>5)</strong> H<sub>2</sub>N-CH<sub>2</sub>-COOH tồn tại chính ở dạng`,
+                options: [
+                    { text: `A. phân tử trung hoà.`, isCorrect: false },
+                    { text: `B. ion lưỡng cực.`, isCorrect: true },
+                    { text: `C. cation.`, isCorrect: false },
+                    { text: `D. anion.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 24,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 6)",
+                type: "mcq",
+                question: `<strong>6)</strong> Các amino acid tồn tại ở trạng thái ion lưỡng cực, do đó chúng`,
+                options: [
+                    { text: `A. có nhiệt độ nóng chảy cao và tan tốt trong nước.`, isCorrect: true },
+                    { text: `B. có nhiệt độ nóng chảy cao và ít tan trong nước.`, isCorrect: false },
+                    { text: `C. dễ nóng chảy và tan tốt trong nước.`, isCorrect: false },
+                    { text: `D. dễ nóng chảy và ít tan trong nước.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 25,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 7)",
+                type: "mcq",
+                question: `<strong>7)</strong> Tính chất nào sau đây là tính chất vật lí đặc trưng của amino acid?`,
+                options: [
+                    { text: `A. Nhiệt độ nóng chảy cao.`, isCorrect: true },
+                    { text: `B. Không hoà tan trong nước.`, isCorrect: false },
+                    { text: `C. Là chất khí ở nhiệt độ phòng.`, isCorrect: false },
+                    { text: `D. Có độc tính rất cao.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 26,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 8)",
+                type: "mcq",
+                question: `<strong>8)</strong> Tính chất nào sau đây là tính chất hoá học đặc trưng của amino acid?`,
+                options: [
+                    { text: `A. Tính oxi hoá mạnh.`, isCorrect: false },
+                    { text: `B. Tính khử mạnh.`, isCorrect: false },
+                    { text: `C. Tính lưỡng tính.`, isCorrect: true },
+                    { text: `D. Tính acid mạnh.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 27,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 9)",
+                type: "mcq",
+                question: `<strong>9)</strong> Quá trình di chuyển của các amino acid trong điện trường được gọi là`,
+                options: [
+                    { text: `A. sự điện di.`, isCorrect: true },
+                    { text: `B. sự điện li.`, isCorrect: false },
+                    { text: `C. sự điện phân.`, isCorrect: false },
+                    { text: `D. sự điện giải.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 28,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 10)",
+                type: "mcq",
+                question: `<strong>10)</strong> Amino acid không có loại phản ứng nào sau đây?`,
+                options: [
+                    { text: `A. Phản ứng với acid và base.`, isCorrect: false },
+                    { text: `B. Phản ứng ester hoá.`, isCorrect: false },
+                    { text: `C. Phản ứng trùng ngưng.`, isCorrect: false },
+                    { text: `D. Phản ứng thuỷ phân.`, isCorrect: true }
+                ]
+            },
+            {
+                id: 29,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 11)",
+                type: "mcq",
+                question: `<strong>11)</strong> Tính lưỡng tính của amino acid thể hiện qua phản ứng với`,
+                options: [
+                    { text: `A. acid mạnh, base mạnh.`, isCorrect: true },
+                    { text: `B. acid, kim loại kiềm.`, isCorrect: false },
+                    { text: `C. alcohol trong môi trường acid mạnh.`, isCorrect: false },
+                    { text: `D. Cu(OH)<sub>2</sub> loại phản ứng màu biuret.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 30,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 12)",
+                type: "mcq",
+                question: `<strong>12)</strong> Phát biểu nào sau đây đúng về phản ứng màu biuret?`,
+                options: [
+                    { text: `A. Các amino acid có thể cho phản ứng màu biuret với Cu(OH)<sub>2</sub>.`, isCorrect: false },
+                    { text: `B. Dung dịch của các polypeptide hoà tan Cu(OH)<sub>2</sub> cho dung dịch có màu tím.`, isCorrect: true },
+                    { text: `C. Các peptide (trừ dipeptide) cho phản ứng màu biuret với Cu(OH)<sub>2</sub>, HNO<sub>3</sub>.`, isCorrect: false },
+                    { text: `D. Phản ứng màu biuret dùng để nhận biết sự có mặt của tinh bột và protein.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 31,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 13)",
+                type: "mcq",
+                question: `<strong>13)</strong> Cho các chất có công thức cấu tạo sau: H<sub>2</sub>NCH<sub>2</sub>COOH (1); C<sub>2</sub>H<sub>5</sub>COOH (2); C<sub>2</sub>H<sub>5</sub>NH<sub>2</sub> (3); H<sub>2</sub>NCH<sub>2</sub>CH<sub>2</sub>CH(NH<sub>2</sub>)COOH (4); C<sub>6</sub>H<sub>5</sub>NH<sub>2</sub> (5).<br>Những chất vừa phản ứng được với acid vừa phản ứng được với base là`,
+                options: [
+                    { text: `A. (1), (2).`, isCorrect: false },
+                    { text: `B. (4), (5).`, isCorrect: false },
+                    { text: `C. (2), (3).`, isCorrect: false },
+                    { text: `D. (1), (4).`, isCorrect: true }
+                ]
+            },
+            {
+                id: 32,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 14)",
+                type: "mcq",
+                question: `<strong>14)</strong> Từ amino acid X và methyl alcohol điều chế được ester Y có công thức phân tử C<sub>3</sub>H<sub>7</sub>O<sub>2</sub>N. Công thức cấu tạo của amino acid X là`,
+                options: [
+                    { text: `A. CH<sub>3</sub>CH<sub>2</sub>COOH.`, isCorrect: false },
+                    { text: `B. H<sub>2</sub>NCH<sub>2</sub>COOH.`, isCorrect: true },
+                    { text: `C. H<sub>2</sub>NCH<sub>2</sub>COOCH<sub>3</sub>.`, isCorrect: false },
+                    { text: `D. CH<sub>3</sub>CH(NH<sub>2</sub>)COOH.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 33,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 15)",
+                type: "mcq",
+                question: `<strong>15)</strong> Loại liên kết được hình thành giữa các amino acid trong peptide được gọi là`,
+                options: [
+                    { text: `A. liên kết ion.`, isCorrect: false },
+                    { text: `B. liên kết hydrogen.`, isCorrect: false },
+                    { text: `C. liên kết peptide.`, isCorrect: true },
+                    { text: `D. liên kết cộng hoá trị.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 34,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 16)",
+                type: "mcq",
+                question: `<strong>16)</strong> Peptide là các hợp chất hữu cơ được tạo thành từ các`,
+                options: [
+                    { text: `A. đơn vị glucose.`, isCorrect: false },
+                    { text: `B. acid béo.`, isCorrect: false },
+                    { text: `C. đơn vị α-amino acid.`, isCorrect: true },
+                    { text: `D. đơn vị hydrocarbon.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 35,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 17)",
+                type: "mcq",
+                question: `<strong>17)</strong> Chất nào dưới đây là một dipeptide?`,
+                options: [
+                    { text: `A. Gly-Ala.`, isCorrect: true },
+                    { text: `B. Gly-Ala-Val.`, isCorrect: false },
+                    { text: `C. Gly-Gly-Ala-Val.`, isCorrect: false },
+                    { text: `D. Val.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 36,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 18)",
+                type: "mcq",
+                question: `<strong>18)</strong> Phản ứng nào sau đây được sử dụng để nhận biết peptide?`,
+                options: [
+                    { text: `A. Phản ứng màu với iodine.`, isCorrect: false },
+                    { text: `B. Phản ứng màu biuret.`, isCorrect: true },
+                    { text: `C. Phản ứng với thuốc thử Tollens.`, isCorrect: false },
+                    { text: `D. Phản ứng với thuốc thử Fehling.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 37,
+                section: "P2",
+                sectionName: "Phần II: Bài 9 - Amino Acid và Peptide",
+                origLabel: "Bài 9 - Ý 19)",
+                type: "mcq",
+                question: `<strong>19)</strong> Tính chất hoá học nào <strong>không</strong> đặc trưng với loại hợp chất peptide?`,
+                options: [
+                    { text: `A. Phản ứng với dung dịch acid.`, isCorrect: false },
+                    { text: `B. Phản ứng màu biuret.`, isCorrect: false },
+                    { text: `C. Phản ứng ester hoá.`, isCorrect: true },
+                    { text: `D. Phản ứng với dung dịch base.`, isCorrect: false }
+                ]
+            },
+
+            // ================= PHẦN III: BÀI 10 - PROTEIN VÀ ENZYME =================
+            {
+                id: 38,
+                section: "P3",
+                sectionName: "Phần III: Bài 10 - Protein và Enzyme",
+                origLabel: "Bài 10 - Câu 1",
+                type: "mcq",
+                question: `<strong class="underline">Câu 1.</strong> Mỗi chuỗi polypeptide gồm các đơn vị ...(1)... liên kết với nhau qua ...(2)... theo một trật tự nhất định. Các cụm từ phù hợp cho mỗi khoảng trống trong câu trên lần lượt là`,
+                options: [
+                    { text: `A. α-amino acid và liên kết peptide.`, isCorrect: true },
+                    { text: `B. monosaccharide và liên kết glycoside.`, isCorrect: false },
+                    { text: `C. β-amino acid và liên kết glycoside.`, isCorrect: false },
+                    { text: `D. monosaccharide và liên kết peptide.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 39,
+                section: "P3",
+                sectionName: "Phần III: Bài 10 - Protein và Enzyme",
+                origLabel: "Bài 10 - Câu 2",
+                type: "mcq",
+                question: `<strong class="underline">Câu 2.</strong> Loại hợp chất nào sau đây chứa các thành phần "phi protein" như nucleic acid, lipid, carbohydrate?`,
+                options: [
+                    { text: `A. Protein đơn giản.`, isCorrect: false },
+                    { text: `B. Protein phức tạp.`, isCorrect: true },
+                    { text: `C. Chất béo.`, isCorrect: false },
+                    { text: `D. Polysaccharide.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 40,
+                section: "P3",
+                sectionName: "Phần III: Bài 10 - Protein và Enzyme",
+                origLabel: "Bài 10 - Câu 3",
+                type: "mcq",
+                question: `<strong class="underline">Câu 3.</strong> Protein không tham gia loại phản ứng nào dưới đây?`,
+                options: [
+                    { text: `A. Phản ứng thuỷ phân.`, isCorrect: false },
+                    { text: `B. Phản ứng màu với Cu(OH)<sub>2</sub>.`, isCorrect: false },
+                    { text: `C. Phản ứng màu với HNO<sub>3</sub>.`, isCorrect: false },
+                    { text: `D. Phản ứng khử thành alcohol.`, isCorrect: true }
+                ]
+            },
+            {
+                id: 41,
+                section: "P3",
+                sectionName: "Phần III: Bài 10 - Protein và Enzyme",
+                origLabel: "Bài 10 - Câu 4 (Đúng/Sai)",
+                type: "tf",
+                question: `<strong class="underline">Câu 4.</strong> Ta có mẫu lòng trắng trứng gà:`,
+                options: [
+                    { text: `a) Bị đông tụ khi đun nóng vì mẫu lòng trắng trứng gà là protein.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `b) Khó bị thủy phân trong môi trường acid và môi trường kiềm.`, isCorrect: false, note: `(Sai - dễ bị thủy phân)` },
+                    { text: `c) Phản ứng với dung dịch HNO<sub>3</sub> đặc tạo thành hợp chất rắn màu vàng đồng thời bị đông tụ tạo thành kết tủa.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `d) Có phản ứng với Cu(OH)<sub>2</sub> trong môi trường kiềm tạo thành dung dịch có màu tím đặc trưng.`, isCorrect: true, note: `(Đúng)` }
+                ]
+            },
+            {
+                id: 42,
+                section: "P3",
+                sectionName: "Phần III: Bài 10 - Protein và Enzyme",
+                origLabel: "Bài 10 - Câu 5 (Đúng/Sai)",
+                type: "tf",
+                question: `<strong class="underline">Câu 5.</strong> Các phát biểu về protein:`,
+                options: [
+                    { text: `a) Protein phản ứng với nitric acid tạo chất rắn màu đỏ.`, isCorrect: false, note: `(Sai - tạo chất rắn màu vàng)` },
+                    { text: `b) Protein phản ứng với copper(II) hydroxide tạo sản phẩm màu tím.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `c) Phản ứng đông tụ của protein có thể xảy ra dưới tác động của nhiệt độ.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `d) Quá trình thuỷ phân hoàn toàn protein đơn giản tạo thành các α-amino acid.`, isCorrect: true, note: `(Đúng)` }
+                ]
+            },
+            {
+                id: 43,
+                section: "P3",
+                sectionName: "Phần III: Bài 10 - Protein và Enzyme",
+                origLabel: "Bài 10 - Câu 6 (Đúng/Sai)",
+                type: "tf",
+                question: `<strong class="underline">Câu 6.</strong> Các phát biểu về enzyme:`,
+                options: [
+                    { text: `a) Phần lớn enzyme là những protein xúc tác cho các phản ứng hoá học và sinh hoá.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `b) Mỗi enzyme chỉ xúc tác cho một hoặc một số phản ứng nhất định.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `c) Enzyme có hoạt tính xúc tác cao hơn xúc tác hoá học của cùng quá trình.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `d) Enzyme có nhiều ứng dụng trong công nghệ sinh học.`, isCorrect: true, note: `(Đúng)` }
+                ]
+            },
+
+            // ================= PHẦN IV: BÀI 11 - ÔN TẬP CHƯƠNG 3 =================
+            {
+                id: 44,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 1",
+                type: "mcq",
+                question: `<strong class="underline">Câu 1.</strong> Nhóm chức nào sau đây là đặc trưng cho amine?`,
+                options: [
+                    { text: `A. –OH.`, isCorrect: false },
+                    { text: `B. –COOH.`, isCorrect: false },
+                    { text: `C. –NH<sub>2</sub>.`, isCorrect: true },
+                    { text: `D. –CHO.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 45,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 2",
+                type: "mcq",
+                question: `<strong class="underline">Câu 2.</strong> Chất nào sau đây là aryl amine?`,
+                options: [
+                    { text: `A. C<sub>6</sub>H<sub>5</sub>-NH<sub>2</sub>.`, isCorrect: true },
+                    { text: `B. C<sub>2</sub>H<sub>5</sub>-NH<sub>2</sub>.`, isCorrect: false },
+                    { text: `C. C<sub>6</sub>H<sub>5</sub>-CH<sub>2</sub>-CH<sub>2</sub>-CH<sub>3</sub>.`, isCorrect: false },
+                    { text: `D. (CH<sub>3</sub>)<sub>3</sub>N.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 46,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 3",
+                type: "mcq",
+                question: `<strong class="underline">Câu 3.</strong> Methyl amine không phản ứng với chất nào sau đây?`,
+                options: [
+                    { text: `A. Dung dịch NaOH.`, isCorrect: true },
+                    { text: `B. Dung dịch HCl.`, isCorrect: false },
+                    { text: `C. Dung dịch CuSO<sub>4</sub>.`, isCorrect: false },
+                    { text: `D. HNO<sub>2</sub> trong HCl.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 47,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 4",
+                type: "mcq",
+                question: `<strong class="underline">Câu 4.</strong> Amino acid chứa nhóm chức nào sau đây?`,
+                options: [
+                    { text: `A. Chỉ có nhóm amine.`, isCorrect: false },
+                    { text: `B. Chỉ có nhóm carboxyl.`, isCorrect: false },
+                    { text: `C. Cả nhóm amine và nhóm carboxyl.`, isCorrect: true },
+                    { text: `D. Cả nhóm amine và nhóm hydroxyl.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 48,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 5",
+                type: "mcq",
+                question: `<strong class="underline">Câu 5.</strong> Dạng tồn tại chính của amino acid là dạng nào sau đây?`,
+                options: [
+                    { text: `A. Phân tử trung hoà.`, isCorrect: false },
+                    { text: `B. Ion lưỡng cực.`, isCorrect: true },
+                    { text: `C. Cation.`, isCorrect: false },
+                    { text: `D. Anion.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 49,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 6",
+                type: "mcq",
+                question: `<strong class="underline">Câu 6.</strong> Phản ứng nào sau đây không phải là tính chất hoá học của amino acid?`,
+                options: [
+                    { text: `A. Phản ứng với acid.`, isCorrect: false },
+                    { text: `B. Phản ứng với kiềm.`, isCorrect: false },
+                    { text: `C. Phản ứng tạo ether.`, isCorrect: true },
+                    { text: `D. Phản ứng trùng ngưng.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 50,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 7",
+                type: "mcq",
+                question: `<strong class="underline">Câu 7.</strong> Nhóm peptide có cấu tạo là`,
+                options: [
+                    { text: `A. -CO-O-.`, isCorrect: false },
+                    { text: `B. -CO-NH<sub>2</sub>.`, isCorrect: false },
+                    { text: `C. -CO-.`, isCorrect: false },
+                    { text: `D. -CO-NH-.`, isCorrect: true }
+                ]
+            },
+            {
+                id: 51,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 8",
+                type: "mcq",
+                question: `<strong class="underline">Câu 8.</strong> Trong cơ thể, enzyme có chức năng nào sau đây?`,
+                options: [
+                    { text: `A. Cấu trúc tế bào.`, isCorrect: false },
+                    { text: `B. Chất điện giải.`, isCorrect: false },
+                    { text: `C. Chất dự trữ năng lượng.`, isCorrect: false },
+                    { text: `D. Xúc tác sinh học.`, isCorrect: true }
+                ]
+            },
+            {
+                id: 52,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 9",
+                type: "mcq",
+                question: `<strong class="underline">Câu 9.</strong> Phản ứng của amine với Cu(OH)<sub>2</sub> tạo sản phẩm có màu`,
+                options: [
+                    { text: `A. vàng nhạt.`, isCorrect: false },
+                    { text: `B. đỏ nâu.`, isCorrect: false },
+                    { text: `C. xanh lam.`, isCorrect: true },
+                    { text: `D. không màu.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 53,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 10",
+                type: "mcq",
+                question: `<strong class="underline">Câu 10.</strong> Tại sao amino acid có thể tồn tại ở dạng ion lưỡng cực trong môi trường nước?`,
+                options: [
+                    { text: `A. Do có tính chất anion của nhóm carboxyl.`, isCorrect: false },
+                    { text: `B. Do có khả năng hình thành liên kết hydrogen.`, isCorrect: false },
+                    { text: `C. Do khả năng chuyển dịch proton giữa nhóm amine và nhóm carboxyl.`, isCorrect: true },
+                    { text: `D. Do tính chất lưỡng tính của nhóm amine.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 54,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 11",
+                type: "mcq",
+                question: `<strong class="underline">Câu 11.</strong> Nhóm -NH<sub>2</sub> của amine thể hiện tính chất hoá học nào sau đây?`,
+                options: [
+                    { text: `A. Tính acid do có thể nhận proton.`, isCorrect: false },
+                    { text: `B. Tính base do có thể nhận proton.`, isCorrect: true },
+                    { text: `C. Tính oxi hoá do có thể nhường electron.`, isCorrect: false },
+                    { text: `D. Tính khử do có thể nhường proton.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 55,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 12",
+                type: "mcq",
+                question: `<strong class="underline">Câu 12.</strong> Trong phản ứng với nước bromine, aniline thể hiện phản ứng nào sau đây?`,
+                options: [
+                    { text: `A. Phản ứng cộng halogen vào nhóm -NH<sub>2</sub>.`, isCorrect: false },
+                    { text: `B. Phản ứng thế hydrogen của nhóm -NH<sub>2</sub>.`, isCorrect: false },
+                    { text: `C. Phản ứng cộng hợp halogen vào vòng benzene.`, isCorrect: false },
+                    { text: `D. Phản ứng thế hydrogen trên vòng benzene.`, isCorrect: true }
+                ]
+            },
+            {
+                id: 56,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 13",
+                type: "mcq",
+                question: `<strong class="underline">Câu 13.</strong> Nhận định nào sau đây <strong>không</strong> đúng khi so sánh peptide với protein?`,
+                options: [
+                    { text: `A. Peptide thường có khối lượng mol phân tử thấp hơn protein.`, isCorrect: false },
+                    { text: `B. Protein thường chứa nhiều chuỗi polypeptide.`, isCorrect: false },
+                    { text: `C. Peptide không có cấu trúc phân tử phức tạp như protein.`, isCorrect: false },
+                    { text: `D. Peptide và protein đều không thể thực hiện các chức năng sinh học.`, isCorrect: true }
+                ]
+            },
+            {
+                id: 57,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 14",
+                type: "mcq",
+                question: `<strong class="underline">Câu 14.</strong> Trong phản ứng của amine với Cu(OH)<sub>2</sub>, sản phẩm có màu xanh đặc trưng là do`,
+                options: [
+                    { text: `A. sự hình thành phức giữa ion Cu<sup>2+</sup> và nhóm -NH<sub>2</sub>.`, isCorrect: true },
+                    { text: `B. sự oxi hoá của ion Cu<sup>2+</sup> khi tiếp xúc với amine.`, isCorrect: false },
+                    { text: `C. phản ứng giữa ion hydroxide và nhóm -NH<sub>2</sub>.`, isCorrect: false },
+                    { text: `D. sự giải phóng khí hydrogen khi amine phản ứng với ion Cu<sup>2+</sup>.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 58,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 15",
+                type: "mcq",
+                question: `<strong class="underline">Câu 15.</strong> Cho công thức cấu tạo và kí hiệu của bốn amino acid sau: <span class="text-xs text-slate-500 italic">(Ảnh gốc lỗi hiển thị hình cấu tạo)</span><br>Công thức cấu tạo của amino acid nào biểu diễn nhiều nhóm carboxyl nhất?`,
+                options: [
+                    { text: `A. Glu.`, isCorrect: true },
+                    { text: `B. Ala.`, isCorrect: false },
+                    { text: `C. Lys.`, isCorrect: false },
+                    { text: `D. Gly.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 59,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 16",
+                type: "mcq",
+                question: `<strong class="underline">Câu 16.</strong> Phát biểu nào sau đây <strong>không</strong> đúng về protein?`,
+                options: [
+                    { text: `A. Protein bị thủy phân bởi acid hoặc base.`, isCorrect: false },
+                    { text: `B. Protein trong lòng trắng trứng có phản ứng màu biuret.`, isCorrect: false },
+                    { text: `C. Trong thành phần protein luôn có nguyên tố nitrogen.`, isCorrect: false },
+                    { text: `D. Protein đơn giản tạo nên từ các gốc β- hoặc γ-amino acid.`, isCorrect: true }
+                ]
+            },
+            {
+                id: 60,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 17",
+                type: "mcq",
+                question: `<strong class="underline">Câu 17.</strong> Trong phản ứng màu biuret, peptide và protein tạo ra sản phẩm màu tím là do`,
+                options: [
+                    { text: `A. sự kết tủa của ion đồng.`, isCorrect: false },
+                    { text: `B. sự tạo thành liên kết hydrogen.`, isCorrect: false },
+                    { text: `C. sự hình thành phức chất giữa ion đồng và nhóm peptide liên kết.`, isCorrect: true },
+                    { text: `D. sự phản ứng của ion đồng với nhóm -NH<sub>2</sub>.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 61,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 18 (Đúng/Sai)",
+                type: "tf",
+                question: `<strong class="underline">Câu 18.</strong> Các phát biểu tổng hợp về amine, peptide và enzyme:`,
+                options: [
+                    { text: `a) Tất cả amine đều là dẫn xuất của ammonia.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `b) Phản ứng của amine với HCl tạo ra muối ammonium chloride.`, isCorrect: true, note: `(Đúng - muối alkyl/arylammonium chloride)` },
+                    { text: `c) Peptide là chuỗi liên kết của nhiều amino acid thông qua liên kết peptide.`, isCorrect: true, note: `(Đúng - α-amino acid)` },
+                    { text: `d) Tất cả enzyme đều là protein.`, isCorrect: false, note: `(Sai - phần lớn là protein, vẫn có ribozyme là RNA)` }
+                ]
+            },
+            {
+                id: 62,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 19 (Đúng/Sai)",
+                type: "tf",
+                question: `<strong class="underline">Câu 19.</strong> Các phát biểu về tính chất hóa học của amine, amino acid và protein:`,
+                options: [
+                    { text: `a) Amino acid <strong>không</strong> thể phản ứng với carboxylic acid.`, isCorrect: false, note: `(Sai - nhóm -NH<sub>2</sub> vẫn phản ứng được hoặc tạo liên kết peptide)` },
+                    { text: `b) Tất cả amine đều phản ứng được với Cu(OH)<sub>2</sub> để tạo phức màu xanh.`, isCorrect: false, note: `(Sai - arylamine như aniline không tạo phức)` },
+                    { text: `c) Tất cả các amino acid thiên nhiên đều có ít nhất một nhóm amino và một nhóm carboxyl.`, isCorrect: true, note: `(Đúng)` },
+                    { text: `d) Protein tham gia vào tất cả các quá trình sinh hoá diễn ra trong cơ thể.`, isCorrect: false, note: `(Sai - tham gia vào hầu hết/nhiều quá trình chứ không phải tất cả)` }
+                ]
+            },
+            {
+                id: 63,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 20 (Đúng/Sai)",
+                type: "tf",
+                question: `<strong class="underline">Câu 20.</strong> Các phát biểu về peptide, protein và enzyme:`,
+                options: [
+                    { text: `a) Protein không thể đóng vai trò như một xúc tác trong các phản ứng hoá học.`, isCorrect: false, note: `(Sai - enzyme có bản chất là protein đóng vai trò xúc tác)` },
+                    { text: `b) Peptide và protein có cùng cấu tạo hoá học cơ bản.`, isCorrect: true, note: `(Đúng - đều cấu tạo từ các đơn vị α-amino acid qua liên kết peptide)` },
+                    { text: `c) Tất cả peptide đều có khả năng tạo phức màu tím trong phản ứng màu biuret.`, isCorrect: false, note: `(Sai - dipeptide không cho phản ứng màu biuret)` },
+                    { text: `d) Mỗi enzyme chỉ xúc tác cho một phản ứng hoặc một số phản ứng nhất định.`, isCorrect: true, note: `(Đúng)` }
+                ]
+            },
+            {
+                id: 64,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 21",
+                type: "mcq",
+                question: `<strong class="underline">Câu 21.</strong> Một tripeptide X được cấu thành từ 2 phân tử Ala và 1 phân tử Gly. Công thức cấu tạo của X <strong>không</strong> thể là`,
+                options: [
+                    { text: `A. Ala-Ala-Gly.`, isCorrect: false },
+                    { text: `B. Ala-Gly-Ala.`, isCorrect: false },
+                    { text: `C. Gly-Ala-Ala.`, isCorrect: false },
+                    { text: `D. Gly-Ala-Gly.`, isCorrect: true }
+                ]
+            },
+            {
+                id: 65,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 22",
+                type: "mcq",
+                question: `<strong class="underline">Câu 22.</strong> Cho các peptide sau: Gly-Val-Ala-Gly (1); Ala-Gly (2); Val-Gly-Ala (3); Gly-Val-Ala (4). Những peptide nào có phản ứng tạo màu biuret với Cu(OH)<sub>2</sub> trong môi trường kiềm?`,
+                options: [
+                    { text: `A. (1), (2).`, isCorrect: false },
+                    { text: `B. (2), (3) và (4).`, isCorrect: false },
+                    { text: `C. (1), (3) và (4).`, isCorrect: true },
+                    { text: `D. (3) và (4).`, isCorrect: false }
+                ]
+            },
+            {
+                id: 66,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 23",
+                type: "mcq",
+                question: `<strong class="underline">Câu 23.</strong> Phát biểu nào sau đây là <strong>không</strong> đúng?`,
+                options: [
+                    { text: `A. Khi bị đun nóng, lòng trắng trứng chuyển từ trạng thái lỏng sang trạng thái rắn.`, isCorrect: false },
+                    { text: `B. Protein là chuỗi polypeptide được tạo thành từ nhiều đơn vị α-amino acid.`, isCorrect: false },
+                    { text: `C. Albumin trong lòng trắng trứng là protein có dạng hình sợi và không tan trong nước.`, isCorrect: true },
+                    { text: `D. Khi nhỏ nitric acid vào lòng trắng trứng, màu trắng của lòng trắng trứng chuyển thành màu vàng.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 67,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 24",
+                type: "mcq",
+                question: `<strong class="underline">Câu 24.</strong> Protein có nhóm chức chung nào sau đây?`,
+                options: [
+                    { text: `A. Carboxyl.`, isCorrect: false },
+                    { text: `B. Amide.`, isCorrect: true },
+                    { text: `C. Ammonium.`, isCorrect: false },
+                    { text: `D. Amine hoặc amino.`, isCorrect: false }
+                ]
+            },
+            {
+                id: 68,
+                section: "P4",
+                sectionName: "Phần IV: Bài 11 - Ôn Tập Chương 3",
+                origLabel: "Bài 11 - Câu 25",
+                type: "mcq",
+                question: `<strong class="underline">Câu 25.</strong> Amine và amino acid nào sau đây có cùng bậc?`,
+                options: [
+                    { text: `A. Methylamine và alanine.`, isCorrect: true },
+                    { text: `B. Dimethylamine và glutamic acid.`, isCorrect: false },
+                    { text: `C. Dimethylamine và proline.`, isCorrect: false },
+                    { text: `D. Trimethylamine và lysine.`, isCorrect: false }
+                ]
+            }
+        ];
+
+        // Bảng màu Quizizz cho 4 lựa chọn trắc nghiệm
+        const QUIZIZZ_COLORS = [
+            { bg: "bg-blue-600 hover:bg-blue-700", border: "border-blue-800", icon: "◆" },
+            { bg: "bg-teal-600 hover:bg-teal-700", border: "border-teal-800", icon: "▲" },
+            { bg: "bg-amber-500 hover:bg-amber-600", border: "border-amber-700", icon: "●" },
+            { bg: "bg-rose-600 hover:bg-rose-700", border: "border-rose-800", icon: "■" }
+        ];
+
+        // Biến trạng thái trò chơi
+        let activeQuestions = [];
+        let currentIndex = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let streakCount = 0;
+        let wrongHistory = [];
+        let isAnswered = false;
+        let autoNextTimer = null;
+        let tfSelectedIndices = new Set();
+
+        // Hàm xáo trộn mảng (Fisher-Yates)
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // Bắt đầu Quiz với cấu hình hiện tại
+        function startQuiz(customList = null) {
+            clearTimeout(autoNextTimer);
+            const sectionFilter = document.getElementById('section-filter').value;
+            const shouldShuffleQ = document.getElementById('shuffle-questions').checked;
+            const shouldShuffleOpt = document.getElementById('shuffle-options').checked;
+
+            let pool = customList
+                ? [...customList]
+                : (sectionFilter === 'ALL'
+                    ? [...RAW_QUESTIONS]
+                    : RAW_QUESTIONS.filter(q => q.section === sectionFilter));
+
+            if (shouldShuffleQ) {
+                pool = shuffleArray(pool);
+            }
+
+            // Chuẩn bị danh sách câu hỏi và xáo trộn phương án nếu bật
+            activeQuestions = pool.map(q => {
+                const opts = shouldShuffleOpt ? shuffleArray(q.options) : [...q.options];
+                return { ...q, displayOptions: opts };
+            });
+
+            currentIndex = 0;
+            correctCount = 0;
+            wrongCount = 0;
+            streakCount = 0;
+            wrongHistory = [];
+
+            // Cập nhật giao diện
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+
+            updateScoreBoard();
+            renderQuestion();
+        }
+
+        // Làm lại các câu sai
+        function retryWrongQuestions() {
+            if (wrongHistory.length === 0) return;
+            const wrongItems = wrongHistory.map(item => item.questionObj);
+            startQuiz(wrongItems);
+        }
+
+        // Cập nhật bảng điểm trên thanh trạng thái
+        function updateScoreBoard() {
+            document.getElementById('q-current').textContent = currentIndex + 1;
+            document.getElementById('q-total').textContent = activeQuestions.length;
+            document.getElementById('score-count').textContent = correctCount;
+            document.getElementById('wrong-count').textContent = wrongCount;
+            document.getElementById('streak-count').textContent = streakCount;
+
+            const pct = (currentIndex / activeQuestions.length) * 100;
+            document.getElementById('overall-progress').style.width = `${pct}%`;
+        }
+
+        // Hiển thị câu hỏi hiện tại
+        function renderQuestion() {
+            clearTimeout(autoNextTimer);
+            isAnswered = false;
+            tfSelectedIndices.clear();
+
+            const q = activeQuestions[currentIndex];
+            updateScoreBoard();
+
+            // Ẩn banner tự động chuyển câu
+            const banner = document.getElementById('auto-next-banner');
+            banner.classList.add('hidden');
+
+            // Cập nhật tiêu đề phần và số câu gốc
+            document.getElementById('current-section-label').textContent = q.sectionName;
+            document.getElementById('original-number-badge').textContent = q.origLabel;
+            document.getElementById('question-text').innerHTML = q.question;
+
+            const typeBadge = document.getElementById('question-type-badge');
+            const optionsContainer = document.getElementById('options-container');
+            const tfSubmitArea = document.getElementById('tf-submit-area');
+
+            optionsContainer.innerHTML = '';
+
+            if (q.type === 'mcq') {
+                // DẠNG TRẮC NGHIỆM 1 LỰA CHỌN
+                typeBadge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-800";
+                typeBadge.innerHTML = `<i class="fas fa-dot-circle"></i> Trắc nghiệm 1 lựa chọn`;
+                tfSubmitArea.classList.add('hidden');
+
+                optionsContainer.className = "grid grid-cols-1 sm:grid-cols-2 gap-3.5";
+
+                q.displayOptions.forEach((opt, idx) => {
+                    const color = QUIZIZZ_COLORS[idx % QUIZIZZ_COLORS.length];
+                    const btn = document.createElement('button');
+                    btn.type = "button";
+                    btn.id = `mcq-opt-${idx}`;
+                    btn.className = `quiz-card w-full text-left p-4 sm:p-5 rounded-2xl text-white font-semibold text-base sm:text-lg flex items-start gap-3.5 ${color.bg} border-b-4 ${color.border}`;
+                    btn.innerHTML = `
+                        <span class="w-8 h-8 rounded-lg bg-black/20 flex items-center justify-center text-sm shrink-0 mt-0.5">${color.icon}</span>
+                        <span class="flex-1 leading-snug">${opt.text}</span>
+                    `;
+                    btn.onclick = () => handleMcqAnswer(idx);
+                    optionsContainer.appendChild(btn);
+                });
+            } else {
+                // DẠNG TRẮC NGHIỆM ĐÚNG/SAI (CHỈ CẦN TICK Ý ĐÚNG)
+                typeBadge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-teal-100 text-teal-800";
+                typeBadge.innerHTML = `<i class="fas fa-check-double"></i> Đúng / Sai (Tick các ý ĐÚNG)`;
+                tfSubmitArea.classList.remove('hidden');
+
+                const submitBtn = document.getElementById('tf-submit-btn');
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+                optionsContainer.className = "space-y-3";
+
+                q.displayOptions.forEach((opt, idx) => {
+                    const row = document.createElement('button');
+                    row.type = "button";
+                    row.id = `tf-opt-${idx}`;
+                    row.className = `quiz-card w-full text-left p-4 rounded-2xl bg-slate-50 hover:bg-purple-50 border-2 border-slate-200 text-slate-800 font-medium text-base flex items-center justify-between gap-3 transition`;
+                    row.innerHTML = `
+                        <div class="flex items-start gap-3.5 flex-1">
+                            <span id="tf-checkbox-${idx}" class="w-6 h-6 rounded-lg border-2 border-slate-300 bg-white flex items-center justify-center text-white text-xs shrink-0 mt-0.5 transition">
+                                <i class="fas fa-check hidden"></i>
+                            </span>
+                            <span class="leading-snug">${opt.text}</span>
+                        </div>
+                        <span id="tf-status-tag-${idx}" class="hidden text-xs font-bold px-2.5 py-1 rounded-lg shrink-0"></span>
+                    `;
+                    row.onclick = () => toggleTfOption(idx);
+                    optionsContainer.appendChild(row);
+                });
+            }
+        }
+
+        // Xử lý chọn đáp án câu trắc nghiệm 1 lựa chọn
+        function handleMcqAnswer(selectedIdx) {
+            if (isAnswered) return;
+            isAnswered = true;
+
+            const q = activeQuestions[currentIndex];
+            const selectedOpt = q.displayOptions[selectedIdx];
+            const isCorrect = selectedOpt.isCorrect;
+
+            // Vô hiệu hóa tất cả nút và tô màu Đúng / Sai rõ ràng
+            q.displayOptions.forEach((opt, idx) => {
+                const btn = document.getElementById(`mcq-opt-${idx}`);
+                btn.disabled = true;
+
+                // Xóa màu nền cũ
+                btn.className = "w-full text-left p-4 sm:p-5 rounded-2xl font-bold text-base sm:text-lg flex items-start gap-3.5 border-2 transition-all duration-300";
+
+                if (opt.isCorrect) {
+                    // Đáp án ĐÚNG luôn sáng xanh nổi bật
+                    btn.classList.add("bg-emerald-600", "border-emerald-800", "text-white", "shadow-lg", "animate-pop");
+                    btn.innerHTML = `
+                        <span class="w-8 h-8 rounded-lg bg-white text-emerald-700 flex items-center justify-center text-base shrink-0 mt-0.5"><i class="fas fa-check"></i></span>
+                        <span class="flex-1 leading-snug">${opt.text}</span>
+                        <span class="text-xs uppercase bg-white/20 px-2 py-1 rounded-md self-center">Đáp án đúng</span>
+                    `;
+                } else if (idx === selectedIdx && !isCorrect) {
+                    // Đáp án người dùng chọn SAI
+                    btn.classList.add("bg-rose-600", "border-rose-800", "text-white", "shadow-lg", "animate-shake");
+                    btn.innerHTML = `
+                        <span class="w-8 h-8 rounded-lg bg-white text-rose-700 flex items-center justify-center text-base shrink-0 mt-0.5"><i class="fas fa-times"></i></span>
+                        <span class="flex-1 leading-snug">${opt.text}</span>
+                        <span class="text-xs uppercase bg-white/20 px-2 py-1 rounded-md self-center">Bạn chọn</span>
+                    `;
+                } else {
+                    // Các phương án nhiễu còn lại mờ đi
+                    btn.classList.add("bg-slate-100", "border-slate-200", "text-slate-400", "opacity-60");
+                }
+            });
+
+            if (isCorrect) {
+                correctCount++;
+                streakCount++;
+                triggerAutoNext(true, 1300);
+            } else {
+                wrongCount++;
+                streakCount = 0;
+                wrongHistory.push({
+                    questionObj: q,
+                    userChoiceText: selectedOpt.text
+                });
+                // Khi chọn sai, dừng lâu hơn một chút (2.6s) để học sinh kịp nhìn rõ đáp án đúng
+                triggerAutoNext(false, 2600);
+            }
+
+            updateScoreBoard();
+        }
+
+        // Tick / bỏ tick một phát biểu trong câu Đúng/Sai
+        function toggleTfOption(idx) {
+            if (isAnswered) return;
+
+            const row = document.getElementById(`tf-opt-${idx}`);
+            const box = document.getElementById(`tf-checkbox-${idx}`);
+            const checkIcon = box.querySelector('i');
+
+            if (tfSelectedIndices.has(idx)) {
+                tfSelectedIndices.delete(idx);
+                row.classList.remove("bg-purple-100", "border-purple-500", "shadow-sm");
+                row.classList.add("bg-slate-50", "border-slate-200");
+                box.classList.remove("bg-purple-600", "border-purple-600");
+                box.classList.add("bg-white", "border-slate-300");
+                checkIcon.classList.add("hidden");
+            } else {
+                tfSelectedIndices.add(idx);
+                row.classList.remove("bg-slate-50", "border-slate-200");
+                row.classList.add("bg-purple-100", "border-purple-500", "shadow-sm");
+                box.classList.remove("bg-white", "border-slate-300");
+                box.classList.add("bg-purple-600", "border-purple-600");
+                checkIcon.classList.remove("hidden");
+            }
+        }
+
+        // Chấm điểm câu Đúng/Sai
+        function submitTrueFalse() {
+            if (isAnswered) return;
+            isAnswered = true;
+
+            const submitBtn = document.getElementById('tf-submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            const q = activeQuestions[currentIndex];
+            let allMatched = true;
+            const userSelectedTexts = [];
+
+            q.displayOptions.forEach((opt, idx) => {
+                const userTicked = tfSelectedIndices.has(idx);
+                if (userTicked) userSelectedTexts.push(opt.text);
+                if (userTicked !== opt.isCorrect) {
+                    allMatched = false;
+                }
+
+                const row = document.getElementById(`tf-opt-${idx}`);
+                const box = document.getElementById(`tf-checkbox-${idx}`);
+                const tag = document.getElementById(`tf-status-tag-${idx}`);
+                row.disabled = true;
+                tag.classList.remove("hidden");
+
+                if (opt.isCorrect) {
+                    // Phát biểu ĐÚNG (cần được tick)
+                    row.className = "w-full text-left p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-500 text-emerald-950 font-semibold text-base flex items-center justify-between gap-3";
+                    box.className = "w-6 h-6 rounded-lg bg-emerald-600 border-2 border-emerald-600 flex items-center justify-center text-white text-xs shrink-0 mt-0.5";
+                    box.innerHTML = `<i class="fas fa-check"></i>`;
+
+                    if (userTicked) {
+                        tag.className = "text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-600 text-white shrink-0";
+                        tag.textContent = "Đúng (Đã chọn)";
+                    } else {
+                        tag.className = "text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-500 text-white shrink-0 animate-pulse";
+                        tag.textContent = "Đáp án ĐÚNG (Thiếu)";
+                    }
+                } else {
+                    // Phát biểu SAI (không được tick)
+                    if (userTicked) {
+                        row.className = "w-full text-left p-4 rounded-2xl bg-rose-50 border-2 border-rose-500 text-rose-950 font-semibold text-base flex items-center justify-between gap-3 animate-shake";
+                        box.className = "w-6 h-6 rounded-lg bg-rose-600 border-2 border-rose-600 flex items-center justify-center text-white text-xs shrink-0 mt-0.5";
+                        box.innerHTML = `<i class="fas fa-times"></i>`;
+                        tag.className = "text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-600 text-white shrink-0";
+                        tag.textContent = "Sai (Chọn nhầm)";
+                    } else {
+                        row.className = "w-full text-left p-4 rounded-2xl bg-slate-100 border-2 border-slate-200 text-slate-500 font-medium text-base flex items-center justify-between gap-3 opacity-75";
+                        tag.className = "text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-200 text-slate-600 shrink-0";
+                        tag.textContent = "Phát biểu sai";
+                    }
+                }
+            });
+
+            if (allMatched) {
+                correctCount++;
+                streakCount++;
+                triggerAutoNext(true, 1600);
+            } else {
+                wrongCount++;
+                streakCount = 0;
+                wrongHistory.push({
+                    questionObj: q,
+                    userChoiceText: userSelectedTexts.length > 0 ? userSelectedTexts.join(" | ") : "(Không chọn ý nào)"
+                });
+                // Dừng 3.2s khi sai câu Đúng/Sai để xem lại từng phát biểu
+                triggerAutoNext(false, 3200);
+            }
+
+            updateScoreBoard();
+        }
+
+        // Kích hoạt thanh đếm ngược tự động chuyển sang câu tiếp theo
+        function triggerAutoNext(isCorrect, durationMs) {
+            const banner = document.getElementById('auto-next-banner');
+            const msg = document.getElementById('feedback-message');
+            const bar = document.getElementById('auto-next-progress');
+
+            banner.classList.remove('hidden', 'bg-emerald-800', 'bg-rose-900');
+            if (isCorrect) {
+                banner.classList.add('bg-emerald-800');
+                msg.innerHTML = `<i class="fas fa-check-circle text-emerald-300 text-base"></i> Chính xác! Đang chuyển câu tiếp theo...`;
+            } else {
+                banner.classList.add('bg-rose-900');
+                msg.innerHTML = `<i class="fas fa-times-circle text-rose-300 text-base"></i> Chưa chính xác! Xem đáp án đúng màu xanh bên dưới...`;
+            }
+
+            // Reset animation thanh chạy
+            bar.classList.remove('auto-next-bar');
+            void bar.offsetWidth; // trigger reflow
+            bar.style.setProperty('--duration', `${durationMs}ms`);
+            bar.classList.add('auto-next-bar');
+
+            autoNextTimer = setTimeout(() => {
+                goToNextQuestion();
+            }, durationMs);
+        }
+
+        // Bỏ qua chờ và chuyển ngay câu tiếp theo
+        function skipWaitAndNext() {
+            clearTimeout(autoNextTimer);
+            goToNextQuestion();
+        }
+
+        // Chuyển câu hoặc kết thúc bài
+        function goToNextQuestion() {
+            currentIndex++;
+            if (currentIndex < activeQuestions.length) {
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        // Hiển thị màn hình kết quả
+        function showResults() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            const total = activeQuestions.length;
+            const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+            document.getElementById('final-accuracy').textContent = `${accuracy}%`;
+            document.getElementById('final-correct').textContent = correctCount;
+            document.getElementById('final-wrong').textContent = wrongCount;
+
+            const retryBtn = document.getElementById('retry-wrong-btn');
+            const reviewContainer = document.getElementById('review-wrong-container');
+            const reviewList = document.getElementById('review-wrong-list');
+
+            if (wrongHistory.length > 0) {
+                retryBtn.classList.remove('hidden');
+                document.getElementById('retry-wrong-count').textContent = wrongHistory.length;
+
+                reviewContainer.classList.remove('hidden');
+                reviewList.innerHTML = '';
+
+                wrongHistory.forEach((item, index) => {
+                    const q = item.questionObj;
+                    const correctTexts = q.options
+                        .filter(o => o.isCorrect)
+                        .map(o => `<div class="text-emerald-700 font-bold">✓ ${o.text} ${o.note ? `<span class="text-xs font-normal text-emerald-600">${o.note}</span>` : ''}</div>`)
+                        .join('');
+
+                    const card = document.createElement('div');
+                    card.className = "bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2 text-sm";
+                    card.innerHTML = `
+                        <div class="text-xs font-bold text-slate-400 uppercase">${q.origLabel}</div>
+                        <div class="font-semibold text-slate-900">${q.question}</div>
+                        <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-rose-700">
+                            <span class="font-bold">Bạn đã chọn:</span> ${item.userChoiceText}
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 space-y-1">
+                            <div class="text-xs font-bold uppercase text-emerald-800">Đáp án đúng:</div>
+                            ${correctTexts}
+                        </div>
+                    `;
+                    reviewList.appendChild(card);
+                });
+            } else {
+                retryBtn.classList.add('hidden');
+                reviewContainer.classList.add('hidden');
+            }
+        }
+
+        // Xử lý thoát về trang chủ
+        function confirmExit() {
+            document.getElementById('exit-modal').classList.remove('hidden');
+        }
+        function closeExitModal() {
+            document.getElementById('exit-modal').classList.add('hidden');
+        }
+        function backToHome() {
+            clearTimeout(autoNextTimer);
+            closeExitModal();
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
+
+```
